@@ -1,0 +1,95 @@
+<?xml version="1.0" ?>
+<!--
+  COmanage Registry Self-Service Renewal Plugin Database Schema
+
+  Portions licensed to the University Corporation for Advanced Internet
+  Development, Inc. ("UCAID") under one or more contributor license agreements.
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at:
+  http://www.apache.org/licenses/LICENSE-2.0
+
+  @package  registry-plugin
+  @since    COmanage Registry v4.1.0
+-->
+<!--
+  Foreign key constraints must use the prefixed table name (cm_).
+-->
+<schema version="0.3">
+  <table name="co_self_service_renewal_plugins">
+    <field name="id" type="I">
+      <key />
+      <autoincrement />
+    </field>
+
+    <!-- FK to the generic dashboard widget record. One widget may have many
+         config rows (rules) with different scopes/policies. -->
+    <field name="co_dashboard_widget_id" type="I">
+      <constraint>REFERENCES cm_co_dashboard_widgets(id)</constraint>
+    </field>
+
+    <!-- Human-readable label for this rule, e.g. "COU A policy". -->
+    <field name="name" type="C" size="128" />
+
+    <!-- Comma-separated list of StatusEnum values that are renewable.
+         Example: "GP,XP"  (GracePeriod, Expired) -->
+    <field name="renewable_statuses" type="C" size="255" />
+
+    <!-- Days a role may remain in a renewable status and still be eligible.
+         Counted from CoPersonRole.modified (last edit timestamp – see docs). -->
+    <field name="renewal_window_days" type="I" />
+
+    <!-- How to compute the new valid_through date:
+         from_valid_through  = current valid_through + extension_duration_days
+         from_now            = now() + extension_duration_days -->
+    <field name="extension_mode" type="C" size="20" />
+
+    <!-- Number of days to add when computing the new valid_through -->
+    <field name="extension_duration_days" type="I" />
+
+    <!-- StatusEnum value to set on the role after successful renewal.
+         Typically StatusEnum::Active ("A"). -->
+    <field name="resulting_status" type="C" size="4" />
+
+    <!-- Scope: 'co' (all roles in CO), 'cou' (specific COU), 'affiliation' -->
+    <field name="scope_type" type="C" size="12" />
+
+    <!-- If scope_type = 'cou', restrict to this COU only -->
+    <field name="cou_id" type="I">
+      <constraint>REFERENCES cm_cous(id)</constraint>
+    </field>
+
+    <!-- If scope_type = 'affiliation', restrict to this affiliation value -->
+    <field name="affiliation" type="C" size="64" />
+
+    <!-- Whether the user must re-accept T&C before renewal completes -->
+    <field name="require_tandc" type="L" />
+
+    <!-- Which CoTermsAndConditions record to use for re-acceptance -->
+    <field name="co_terms_and_conditions_id" type="I">
+      <constraint>REFERENCES cm_co_terms_and_conditions(id)</constraint>
+    </field>
+
+    <!-- Optional message shown to the user on success -->
+    <field name="success_message" type="X" />
+
+    <!-- Optional message shown when the role is ineligible -->
+    <field name="ineligible_message" type="X" />
+
+    <!-- Whether to send a notification email on renewal -->
+    <field name="notify_on_renewal" type="L" />
+
+    <!-- Message template to use for renewal notification -->
+    <field name="co_message_template_id" type="I">
+      <constraint>REFERENCES cm_co_message_templates(id)</constraint>
+    </field>
+
+    <field name="created" type="T" />
+    <field name="modified" type="T" />
+
+    <index name="co_self_service_renewal_plugins_i1">
+      <col>co_dashboard_widget_id</col>
+    </index>
+  </table>
+</schema>
